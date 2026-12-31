@@ -1,0 +1,2289 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Indian Bank Statement Ledger API",
+    "description": "Local, single-tenant, synthetic-data-only Indian bank statement ledger API (Phases 1\u20134). Not for real customer data or production use.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "description": "Process liveness check.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Ready",
+        "description": "Readiness check that succeeds only when PostgreSQL is reachable.",
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements": {
+      "post": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Upload Statement",
+        "description": "Upload one synthetic CSV statement using an explicit versioned mapping.",
+        "operationId": "upload_statement_api_v1_statements_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_statement_api_v1_statements_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "List Statements",
+        "operationId": "list_statements_api_v1_statements_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/source-rows/{row_number}": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Get Source Row",
+        "operationId": "get_source_row_api_v1_statements__statement_id__source_rows__row_number__get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          },
+          {
+            "name": "row_number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Row Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceRowResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/cash-flow-analysis": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Get Cash Flow Analysis",
+        "description": "Return versioned cash-flow metrics, recurring flows, and row evidence.",
+        "operationId": "get_cash_flow_analysis_api_v1_statements__statement_id__cash_flow_analysis_get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CashFlowAnalysisResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Get Statement",
+        "description": "Return statement metadata, row counts, reconciliation status, and issue counts.",
+        "operationId": "get_statement_api_v1_statements__statement_id__get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/transactions": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "List Transactions",
+        "description": "Return paginated canonical transactions ordered by date ascending, then source row.",
+        "operationId": "list_transactions_api_v1_statements__statement_id__transactions_get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Direction"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Direction"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransactionListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/issues": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "List Issues",
+        "description": "Return paginated validation, normalization, and reconciliation issues.",
+        "operationId": "list_issues_api_v1_statements__statement_id__issues_get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/IssueSeverity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssueListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/monthly-summary": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Get Monthly Summary",
+        "description": "Return deterministic Phase 1 monthly credits, debits, and net cash flow with evidence.",
+        "operationId": "get_monthly_summary_api_v1_statements__statement_id__monthly_summary_get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonthlySummaryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/statements/{statement_id}/transactions/{transaction_id}/corrections": {
+      "get": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Correction History",
+        "operationId": "correction_history_api_v1_statements__statement_id__transactions__transaction_id__corrections_get",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          },
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CorrectionResponse"
+                  },
+                  "title": "Response Correction History Api V1 Statements  Statement Id  Transactions  Transaction Id  Corrections Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "statements"
+        ],
+        "summary": "Correct Category",
+        "operationId": "correct_category_api_v1_statements__statement_id__transactions__transaction_id__corrections_post",
+        "parameters": [
+          {
+            "name": "statement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Statement Id"
+            }
+          },
+          {
+            "name": "transaction_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transaction Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorrectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CorrectionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Body_upload_statement_api_v1_statements_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          },
+          "mapping_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mapping Id"
+          },
+          "mapping_version": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Mapping Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "mapping_id",
+          "mapping_version"
+        ],
+        "title": "Body_upload_statement_api_v1_statements_post"
+      },
+      "CashFlowAnalysisResponse": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "metric_version": {
+            "type": "string",
+            "title": "Metric Version"
+          },
+          "coverage_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage End"
+          },
+          "recurrence_rule": {
+            "type": "string",
+            "title": "Recurrence Rule"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/CashFlowMetricResponse"
+            },
+            "type": "array",
+            "title": "Metrics"
+          },
+          "recurring_flows": {
+            "items": {
+              "$ref": "#/components/schemas/RecurringFlowResponse"
+            },
+            "type": "array",
+            "title": "Recurring Flows"
+          },
+          "income_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlyIncomeResponse"
+            },
+            "type": "array",
+            "title": "Income By Month"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "metric_version",
+          "recurrence_rule",
+          "metrics",
+          "recurring_flows",
+          "income_by_month"
+        ],
+        "title": "CashFlowAnalysisResponse"
+      },
+      "CashFlowMetricResponse": {
+        "properties": {
+          "metric_id": {
+            "type": "string",
+            "title": "Metric Id"
+          },
+          "metric_version": {
+            "type": "string",
+            "title": "Metric Version"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MetricStatus"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Exact decimal or integer serialized as text."
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          },
+          "coverage_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage End"
+          },
+          "usable_row_count": {
+            "type": "integer",
+            "title": "Usable Row Count"
+          },
+          "excluded_row_count": {
+            "type": "integer",
+            "title": "Excluded Row Count"
+          },
+          "evidence_transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Evidence Transaction Ids"
+          },
+          "issue_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Issue Ids"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caveats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metric_id",
+          "metric_version",
+          "status",
+          "unit",
+          "formula",
+          "usable_row_count",
+          "excluded_row_count",
+          "evidence_transaction_ids",
+          "issue_ids",
+          "caveats"
+        ],
+        "title": "CashFlowMetricResponse"
+      },
+      "CorrectionRequest": {
+        "properties": {
+          "expected_category": {
+            "type": "string",
+            "title": "Expected Category"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "earned_income_candidate",
+              "internal_self_transfer_candidate",
+              "refund_reversal_candidate",
+              "loan_proceeds_candidate",
+              "existing_debt_repayment_candidate",
+              "rent_housing_candidate",
+              "utilities_candidate",
+              "business_supplier_candidate",
+              "everyday_spending_candidate",
+              "investment_savings_transfer_candidate",
+              "betting_gambling_candidate",
+              "atm_cash_withdrawal",
+              "cheque_nach_return",
+              "unknown_review_needed"
+            ],
+            "title": "Category"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected_category",
+          "category",
+          "reason"
+        ],
+        "title": "CorrectionRequest"
+      },
+      "CorrectionResponse": {
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Event Id"
+          },
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "old_category": {
+            "type": "string",
+            "title": "Old Category"
+          },
+          "new_category": {
+            "type": "string",
+            "title": "New Category"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "previous_classification": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Previous Classification"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "event_id",
+          "transaction_id",
+          "statement_id",
+          "actor",
+          "old_category",
+          "new_category",
+          "reason",
+          "previous_classification",
+          "created_at"
+        ],
+        "title": "CorrectionResponse"
+      },
+      "Direction": {
+        "type": "string",
+        "enum": [
+          "credit",
+          "debit",
+          "unknown"
+        ],
+        "title": "Direction"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ok"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "description": "Liveness response."
+      },
+      "IssueCountsResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "info": {
+            "type": "integer",
+            "title": "Info"
+          },
+          "warning": {
+            "type": "integer",
+            "title": "Warning"
+          },
+          "error": {
+            "type": "integer",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "info",
+          "warning",
+          "error"
+        ],
+        "title": "IssueCountsResponse",
+        "description": "Counts of validation issues grouped by severity."
+      },
+      "IssueListResponse": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationIssueResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "IssueListResponse",
+        "description": "Paginated validation issue list."
+      },
+      "IssueSeverity": {
+        "type": "string",
+        "enum": [
+          "info",
+          "warning",
+          "error"
+        ],
+        "title": "IssueSeverity"
+      },
+      "IssueStage": {
+        "type": "string",
+        "enum": [
+          "ingestion",
+          "parsing",
+          "normalization",
+          "validation",
+          "reconciliation",
+          "aggregation"
+        ],
+        "title": "IssueStage"
+      },
+      "MetricStatus": {
+        "type": "string",
+        "enum": [
+          "available",
+          "unavailable"
+        ],
+        "title": "MetricStatus"
+      },
+      "MonthlyIncomeResponse": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month"
+          },
+          "recurring_income": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "title": "Recurring Income"
+          },
+          "irregular_income": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "title": "Irregular Income"
+          },
+          "recurring_evidence_transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Recurring Evidence Transaction Ids"
+          },
+          "irregular_evidence_transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Irregular Evidence Transaction Ids"
+          },
+          "issue_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Issue Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "recurring_income",
+          "irregular_income",
+          "recurring_evidence_transaction_ids",
+          "irregular_evidence_transaction_ids",
+          "issue_ids"
+        ],
+        "title": "MonthlyIncomeResponse"
+      },
+      "MonthlySummaryItemResponse": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}$",
+            "title": "Month"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MetricStatus"
+          },
+          "unavailable_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unavailable Reason"
+          },
+          "total_credits": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Credits",
+            "description": "Exact decimal string with 2 fractional digits (INR)."
+          },
+          "total_debits": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Debits",
+            "description": "Exact decimal string with 2 fractional digits (INR)."
+          },
+          "net_cash_flow": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Cash Flow",
+            "description": "Exact signed decimal string with 2 fractional digits (INR)."
+          },
+          "chart_credit_percent": {
+            "type": "string",
+            "title": "Chart Credit Percent",
+            "default": "0.00"
+          },
+          "chart_debit_percent": {
+            "type": "string",
+            "title": "Chart Debit Percent",
+            "default": "0.00"
+          },
+          "formula": {
+            "type": "string",
+            "title": "Formula"
+          },
+          "metric_id": {
+            "type": "string",
+            "title": "Metric Id"
+          },
+          "metric_version": {
+            "type": "string",
+            "title": "Metric Version"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "coverage_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Start"
+          },
+          "coverage_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage End"
+          },
+          "usable_row_count": {
+            "type": "integer",
+            "title": "Usable Row Count"
+          },
+          "excluded_row_count": {
+            "type": "integer",
+            "title": "Excluded Row Count"
+          },
+          "evidence_transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Evidence Transaction Ids"
+          },
+          "excluded_transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Excluded Transaction Ids"
+          },
+          "issue_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Issue Ids"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Caveats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "status",
+          "formula",
+          "metric_id",
+          "metric_version",
+          "currency",
+          "usable_row_count",
+          "excluded_row_count",
+          "evidence_transaction_ids",
+          "excluded_transaction_ids",
+          "issue_ids",
+          "caveats"
+        ],
+        "title": "MonthlySummaryItemResponse",
+        "description": "Deterministic ledger summary for one calendar month."
+      },
+      "MonthlySummaryResponse": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "metric_version": {
+            "type": "string",
+            "title": "Metric Version"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency"
+          },
+          "reconciliation_status": {
+            "$ref": "#/components/schemas/ReconciliationStatus"
+          },
+          "transfer_treatment_caveat": {
+            "type": "string",
+            "title": "Transfer Treatment Caveat"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/MonthlySummaryItemResponse"
+            },
+            "type": "array",
+            "title": "Months"
+          },
+          "invalid_row_count": {
+            "type": "integer",
+            "title": "Invalid Row Count"
+          },
+          "statement_issue_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Statement Issue Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "metric_version",
+          "currency",
+          "reconciliation_status",
+          "transfer_treatment_caveat",
+          "months",
+          "invalid_row_count",
+          "statement_issue_ids"
+        ],
+        "title": "MonthlySummaryResponse",
+        "description": "Monthly cash-flow summary for an imported statement."
+      },
+      "ProblemResponse": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "source_row_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Row Number"
+          },
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ProblemResponse",
+        "description": "Stable error response payload without raw statement content."
+      },
+      "RawCellResponse": {
+        "properties": {
+          "column_index": {
+            "type": "integer",
+            "title": "Column Index"
+          },
+          "header": {
+            "type": "string",
+            "title": "Header"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column_index",
+          "header"
+        ],
+        "title": "RawCellResponse",
+        "description": "Exact decoded CSV cell preserving column index, header, and text."
+      },
+      "ReadinessResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "examples": [
+              "ready"
+            ]
+          },
+          "database": {
+            "type": "string",
+            "title": "Database",
+            "examples": [
+              "ok"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "ReadinessResponse",
+        "description": "Readiness response returned only after database connectivity succeeds."
+      },
+      "ReconciliationStatus": {
+        "type": "string",
+        "enum": [
+          "reconciled",
+          "mismatch_detected",
+          "unavailable"
+        ],
+        "title": "ReconciliationStatus"
+      },
+      "RecurringFlowResponse": {
+        "properties": {
+          "flow_type": {
+            "type": "string",
+            "title": "Flow Type"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "estimated_monthly_amount": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "title": "Estimated Monthly Amount"
+          },
+          "observed_months": {
+            "type": "integer",
+            "title": "Observed Months"
+          },
+          "evidence_transaction_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Evidence Transaction Ids"
+          },
+          "issue_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Issue Ids"
+          },
+          "recurrence_rule": {
+            "type": "string",
+            "title": "Recurrence Rule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "flow_type",
+          "category",
+          "counterparty",
+          "estimated_monthly_amount",
+          "observed_months",
+          "evidence_transaction_ids",
+          "issue_ids",
+          "recurrence_rule"
+        ],
+        "title": "RecurringFlowResponse"
+      },
+      "SourceRowResponse": {
+        "properties": {
+          "row_number": {
+            "type": "integer",
+            "title": "Row Number"
+          },
+          "row_status": {
+            "type": "string",
+            "title": "Row Status"
+          },
+          "raw_cells": {
+            "items": {
+              "$ref": "#/components/schemas/RawCellResponse"
+            },
+            "type": "array",
+            "title": "Raw Cells"
+          }
+        },
+        "type": "object",
+        "required": [
+          "row_number",
+          "row_status",
+          "raw_cells"
+        ],
+        "title": "SourceRowResponse"
+      },
+      "StatementListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StatementResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "StatementListResponse"
+      },
+      "StatementResponse": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "source_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Filename"
+          },
+          "input_format": {
+            "type": "string",
+            "title": "Input Format"
+          },
+          "mapping_id": {
+            "type": "string",
+            "title": "Mapping Id"
+          },
+          "mapping_version": {
+            "type": "string",
+            "title": "Mapping Version"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatementStatus"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "observed_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Start"
+          },
+          "observed_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed End"
+          },
+          "raw_row_count": {
+            "type": "integer",
+            "title": "Raw Row Count"
+          },
+          "parsed_row_count": {
+            "type": "integer",
+            "title": "Parsed Row Count"
+          },
+          "invalid_row_count": {
+            "type": "integer",
+            "title": "Invalid Row Count"
+          },
+          "reconciliation_status": {
+            "$ref": "#/components/schemas/ReconciliationStatus"
+          },
+          "issue_counts": {
+            "$ref": "#/components/schemas/IssueCountsResponse"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "input_format",
+          "mapping_id",
+          "mapping_version",
+          "schema_version",
+          "status",
+          "raw_row_count",
+          "parsed_row_count",
+          "invalid_row_count",
+          "reconciliation_status",
+          "issue_counts",
+          "created_at"
+        ],
+        "title": "StatementResponse",
+        "description": "Statement summary returned by upload and detail endpoints."
+      },
+      "StatementStatus": {
+        "type": "string",
+        "enum": [
+          "accepted",
+          "accepted_with_issues"
+        ],
+        "title": "StatementStatus"
+      },
+      "TransactionItemResponse": {
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Transaction Id"
+          },
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "source_row_number": {
+            "type": "integer",
+            "title": "Source Row Number"
+          },
+          "raw_cells": {
+            "items": {
+              "$ref": "#/components/schemas/RawCellResponse"
+            },
+            "type": "array",
+            "title": "Raw Cells"
+          },
+          "transaction_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Transaction Date"
+          },
+          "value_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Date"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$",
+            "title": "Amount",
+            "description": "Non-negative exact decimal string with 2 fractional digits (INR)."
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^-?\\d+\\.\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance",
+            "description": "Optional signed exact decimal string with 2 fractional digits (INR)."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "raw_narration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Narration"
+          },
+          "normalized_narration": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Narration"
+          },
+          "payment_rail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Rail"
+          },
+          "counterparty": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counterparty"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "classification_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Method"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "classification_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Reason"
+          },
+          "classification_caveat": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Caveat"
+          },
+          "classification_rule_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classification Rule Version"
+          },
+          "transform_version": {
+            "type": "string",
+            "title": "Transform Version"
+          },
+          "issue_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Issue Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "statement_id",
+          "source_row_number",
+          "raw_cells",
+          "transaction_date",
+          "amount",
+          "direction",
+          "transform_version",
+          "issue_ids"
+        ],
+        "title": "TransactionItemResponse",
+        "description": "Canonical transaction record with provenance and linked issue IDs."
+      },
+      "TransactionListResponse": {
+        "properties": {
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransactionItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "statement_id",
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "TransactionListResponse",
+        "description": "Paginated transaction list."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationIssueResponse": {
+        "properties": {
+          "issue_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Issue Id"
+          },
+          "statement_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Statement Id"
+          },
+          "source_row_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Row Number"
+          },
+          "transaction_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transaction Id"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/IssueStage"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/IssueSeverity"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "observed": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed"
+          },
+          "rule_version": {
+            "type": "string",
+            "title": "Rule Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "issue_id",
+          "statement_id",
+          "stage",
+          "severity",
+          "code",
+          "message",
+          "rule_version",
+          "created_at"
+        ],
+        "title": "ValidationIssueResponse",
+        "description": "Immutable validation, normalization, or reconciliation issue."
+      }
+    }
+  }
+}
