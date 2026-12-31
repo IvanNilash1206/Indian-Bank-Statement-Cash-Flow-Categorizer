@@ -8,7 +8,7 @@ The product must keep uncertainty visible. It must not silently treat inferred t
 
 ## 2. Project status
 
-This repository is a scaffold. The requirements in this document describe the proposed product and MVP; they do not claim that the pipeline, metrics, scoring, or analyst interface are implemented. The README does not define the runtime, technology stack, setup process, API contract, or deployment model. Those remain open implementation decisions.
+The repository implements Phases 1–4 for local synthetic evaluation, including a browser-tested analyst UI and append-only category correction history. See docs/corrections-and-audit.md and docs/phase-4-review.md. Real customer data and hosted use remain blocked by the production gate.
 
 ## 3. Goals and success criteria
 
@@ -330,3 +330,8 @@ The README does not settle the following. They must be defined during implementa
 - **Correct arithmetic:** validate before calculation and make results reproducible.
 - **Privacy by design:** develop and evaluate with synthetic statements; use real data only through authorized, protected workflows.
 - **Human review:** assist underwriting analysis without presenting uncertain patterns as facts.
+
+
+## Local setup and verified scope
+
+See [Run locally with Neon](RUN_LOCALLY.md) for install, migrations, API/UI startup, readiness checks and troubleshooting. Phases 1–4 are verified for local synthetic evaluation, including append-only candidate-category corrections. Final review passed 36 backend tests, 4 Edge end-to-end tests and the frontend build. Production gate remains closed.

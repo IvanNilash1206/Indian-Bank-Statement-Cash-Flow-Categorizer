@@ -23,6 +23,9 @@ Mapping profiles are immutable, versioned configuration maintained with the back
 
 ## Source preservation
 
+Blank physical data records are retained with empty raw cell lists and normalization issues; they count toward the row cap. Quoted multiline cells remain one record identified by its starting physical line.
+
+
 For every physical data row, preserve its row number and exact decoded source cell strings in original column order, along with original headers. Preserve the exact narration string. A parsed transaction should link back to this raw row. A row that cannot be normalized still remains represented in the import result and is linked to parse/validation issues. V1 does not retain byte-for-byte CSV quoting or line endings.
 
 Header normalization used for matching must not modify retained raw headers. If the input contains duplicate headers or unnamed columns, behavior must be explicit in the mapping policy.

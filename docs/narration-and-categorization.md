@@ -2,7 +2,7 @@
 
 ## Phase and status
 
-Narration extraction and contextual categorization are proposed Phase 2 work. Phase 1 preserves raw narration and may leave derived fields unknown. No narration match by itself proves a transaction's purpose or customer behavior.
+Phase 2 implements deterministic narration extraction and conservative row-level category candidates. It preserves raw narration, assigns a rule version and explanation, and uses `unknown_review_needed` when no supported rule matches. Contextual recurrence and underwriting indicators remain later work. No narration match by itself proves a transaction's purpose or customer behavior.
 
 ## Narration processing
 
@@ -29,7 +29,17 @@ These are illustrative patterns, not a complete bank grammar or real customer re
 3. Context across transactions supports cautious categorization and recurring-flow inference.
 4. Unknown/review-needed is a valid outcome when evidence is weak or contradictory.
 
-Potential categories are defined in [data model](data-model.md). Each classification must expose method, confidence or unknown state, supporting transaction IDs, rule/alias version, and caveats.
+Potential categories are defined in [data model](data-model.md). Each classification exposes method, heuristic confidence (`high`, `medium`, or `unknown`), the transaction ID and raw source row as evidence, rule/alias version, a reason, and a caveat. Confidence describes rule strength; it is not a calibrated probability.
+
+## Implemented Phase 2 rules
+
+The rule set is `narration-rules-1.0.0+aliases-1.0.0`. It recognizes UPI, NEFT, IMPS, ACH/NACH, ATM/cash withdrawal, and cheque markers. It removes UPI handles, IFSC codes, long numeric references, masked account fragments, timestamps, direction markers, and known bank codes from normalized narration while leaving stored raw narration unchanged.
+
+Curated counterparty aliases are versioned with the rule set. Alias matches return a candidate display name; otherwise a conservative rail-aware segment parser may return a text clue. Identifiers and generic transaction words are not returned as counterparties.
+
+Categories are candidate labels for income, transfers, refunds/reversals, loan proceeds, debt repayment, housing, utilities, supplier payments, everyday spending, investment/savings transfers, and betting/gambling clues. ATM withdrawals and cheque/NACH returns have dedicated labels. Candidate labels do not establish purpose. One salary-like credit is `earned_income_candidate`, never recurring income; recurrence belongs to later contextual analysis.
+
+`confidence=high` is reserved for explicit ATM or return markers. `medium` means a matching keyword or curated alias. `unknown` means no supported category rule matched. Unknown transactions use `classification_method=none` and `unknown_review_needed`. All matched rules return a reason and category-specific caveat. Betting/gambling wording is a review signal only.
 
 ## Recurring flows and transfer handling
 

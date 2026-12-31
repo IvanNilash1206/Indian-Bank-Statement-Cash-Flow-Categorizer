@@ -2,7 +2,7 @@
 
 An explainable cash-flow analysis system for **thin-file underwriting** in the Indian fintech ecosystem. It turns consented bank statement data into validated transaction records, recurring cash-flow patterns, and evidence-backed indicators that help a lender assess repayment capacity when a traditional credit bureau file is limited.
 
-> **Project status:** This README describes the product and proposed MVP. The repository is currently a project scaffold; the pipeline, metrics, and scoring described below are design targets, not claims about already implemented functionality.
+> **Project status:** Phases 1–4 are implemented and verified for local synthetic use, including analyst review and auditable candidate-category corrections. Edge end-to-end tests, backend checks, and frontend build pass. Production controls and real-data/hosted use remain gated.
 
 ## Why this project exists
 
@@ -227,13 +227,13 @@ Arithmetic should use deterministic decimal handling and independently reproduci
 
 ```text
 .
-├── backend/    # API and analysis pipeline (planned)
+├── backend/    # Phase 1 API, ingestion pipeline, persistence, and ledger summaries
 ├── frontend/   # Analyst interface (planned)
-├── docs/       # Schemas, metric definitions, and design notes (planned)
+├── docs/       # Schemas, metric definitions, and design notes
 └── README.md   # Project overview and design
 ```
 
-The repository does not yet define an implemented runtime or setup process. Setup and run instructions should be added when the initial backend and frontend stacks are established.
+The backend runtime and local setup process are documented in [backend/README.md](backend/README.md). The frontend and later analysis phases remain unimplemented.
 
 ## Design principles
 
@@ -247,3 +247,8 @@ The repository does not yet define an implemented runtime or setup process. Setu
 ## Scope boundaries
 
 This project analyzes statement-derived cash flow. It does not itself provide AA connectivity, guarantee statement authenticity, replace bureau data, prove the purpose of a transaction, or guarantee loan repayment. Any production use needs lender-approved policy, appropriate consent and security controls, and validation on suitable data before influencing credit decisions.
+
+
+## Local setup and verified scope
+
+See [Run locally with Neon](RUN_LOCALLY.md) for install, migrations, API/UI startup, readiness checks and troubleshooting. Phases 1–4 are verified for local synthetic evaluation, including append-only candidate-category corrections. Final review passed 36 backend tests, 4 Edge end-to-end tests and the frontend build. Production gate remains closed.

@@ -44,4 +44,8 @@ Seed edge cases: missing required fields, duplicate-looking rows, malformed date
 - Record fixture/config/schema versions and test tolerances.
 - Report unsupported coverage as unavailable rather than treating missing data as zero.
 
+## Phase 2 synthetic rule-set smoke evaluation
+
+The initial labeled fixture `backend/tests/fixtures/narration_labeled.json` contains eleven fictional cases across rail extraction, counterparty clues, candidate categories, returns, ATM withdrawals, reference cleanup, sensitive indicators, and ambiguous credits. Rule set `narration-rules-1.0.0+aliases-1.0.0` matched all 11 expected fixture labels; per-category precision and recall are 1.0 on this fixture, and 2 of 11 cases remain `unknown_review_needed`. This is a small deterministic regression fixture, not a performance or real-world accuracy claim. Expand it when new rules are added.
+
 The concrete fixture format, minimum dataset sizes, target thresholds, and CI setup are implementation decisions tracked in [open decisions](decisions.md).

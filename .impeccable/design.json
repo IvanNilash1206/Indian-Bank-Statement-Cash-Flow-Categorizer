@@ -1,0 +1,21 @@
+{
+  "mode": "operate",
+  "tokens": {
+    "canvas": "#f5f5f9",
+    "paper": "#ffffff",
+    "ink": "#232536",
+    "rail": "#1e2030",
+    "action": "#6554c8",
+    "inflow": "#8a75d7",
+    "outflow": "#d6cdf0"
+  },
+  "verification": "reference-led desktop/mobile reviewed; actual sample import, chart evidence and dashboard reset tested",
+  "pages": [
+    "/",
+    "/about"
+  ],
+  "references": [
+    "https://mercury.com/insights",
+    "https://ramp.com/reporting"
+  ]
+}

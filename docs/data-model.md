@@ -50,12 +50,15 @@ A statement represents one supplied file or explicitly mapped statement unit.
 | `balance` | Optional | Reported running balance, exact decimal; negative balances may be valid if the mapping supports overdraft conventions. |
 | `currency` | Optional | Source or configured currency, if known. |
 | `raw_narration` | When source provided | Exact original narration string. |
-| `normalized_narration` | Later phase | Cleaned narration for matching; never replaces raw narration. |
-| `payment_rail` | Later phase | `upi`, `neft`, `imps`, `ach_nach`, `cheque`, `atm`, or `unknown`. |
-| `counterparty` | Later phase | Candidate merchant/person/lender clue or unknown. |
-| `category` | Later phase | Taxonomy label or `unknown_review_needed`. |
-| `classification_method` | Later phase | `rule`, `contextual`, `human_review`, or `none`. |
-| `confidence` | Later phase | Calibrated value or explicit `unknown`; scale and calibration are TBD. |
+| `normalized_narration` | Phase 2 | Identifier-cleaned narration for matching; never replaces raw narration. |
+| `payment_rail` | Phase 2 | `upi`, `neft`, `imps`, `ach_nach`, `cheque`, `atm`, or `unknown`. |
+| `counterparty` | Phase 2 | Candidate merchant/person/lender text clue or unknown. |
+| `category` | Phase 2 | Candidate category or `unknown_review_needed`; a clue is not proof of purpose. |
+| `classification_method` | Phase 2 | `rule` or `none`; later methods require a separately approved phase. |
+| `confidence` | Phase 2 | `high`, `medium`, or `unknown` rule-strength label, not a probability. |
+| `classification_reason` | Phase 2 | Safe explanation of the matched rule or why review is needed. |
+| `classification_caveat` | Phase 2 | Limit on the interpretation, including sensitive-indicator cautions. |
+| `classification_rule_version` | Phase 2 | Combined narration and alias rule-set version. |
 | `issue_ids` | Yes | Validation/interpretation issues linked to this row. |
 | `transform_version` | Yes | Normalizer/rule version applied. |
 
@@ -98,7 +101,7 @@ The Phase 1 summary is grouped by calendar month using the configured transactio
 
 ## Category vocabulary
 
-Proposed top-level categories: recurring earned income, irregular earned income, internal/self-transfer, refund/reversal, loan proceeds, existing debt repayment, rent/housing, utilities, business/supplier payment, everyday spending, ATM/cash withdrawal, investment/savings transfer, cheque/NACH return, other, and unknown/review-needed. Taxonomy changes require a version and evaluation notes.
+Phase 2 row-level categories are candidate labels: `earned_income_candidate`, `internal_self_transfer_candidate`, `refund_reversal_candidate`, `loan_proceeds_candidate`, `existing_debt_repayment_candidate`, `rent_housing_candidate`, `utilities_candidate`, `business_supplier_candidate`, `everyday_spending_candidate`, `investment_savings_transfer_candidate`, `betting_gambling_candidate`, `atm_cash_withdrawal`, `cheque_nach_return`, and `unknown_review_needed`. These labels are narration-based and do not establish purpose or recurrence. Taxonomy changes require a version and evaluation notes.
 
 ## Related documents
 

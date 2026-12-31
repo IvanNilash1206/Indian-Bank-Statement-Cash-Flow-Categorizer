@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-This document locks the v1 architecture direction for the proposed project. It was reviewed against the product requirements in [`SPEC.md`](SPEC.md), whose full current content is maintained at the repository root in [`../SPEC.md`](../SPEC.md). The repository is still a scaffold: this is a design decision, not an implementation claim.
+This document locks the v1 architecture direction for the project. It was reviewed against the product requirements in [`SPEC.md`](../SPEC.md). The repository implements Phase 1 ledger foundations and Phase 2 deterministic narration interpretation in a local synthetic-data-only backend; later phases and production controls remain design direction, not implementation claims.
 
 V1 is a local, single-tenant, synthetic-data analyst tool built as one modular monolith. It provides a bounded synchronous CSV ingestion API and deterministic ledger summaries. It does not handle real customer statements, connect to Account Aggregator (AA), call external services, use an LLM, or make lending decisions. Production use is blocked on the controls in [Production gate](#production-gate).
 
@@ -10,7 +10,7 @@ V1 is a local, single-tenant, synthetic-data analyst tool built as one modular m
 
 | Area | V1 decision | Why |
 | --- | --- | --- |
-| Backend runtime | Python 3.15 | Exact decimal parsing and calculation are first-class; one runtime supports the API and pipeline. Pin dependencies in a lockfile when implementation begins. |
+| Backend runtime | Python 3.11–3.15 (local QA on 3.11) | Exact decimal parsing and calculation are first-class; one runtime supports the API and pipeline. Pin dependencies in a lockfile when implementation begins. |
 | API framework/contracts | FastAPI with Pydantic request/response models; generated OpenAPI is the contract source | Typed boundary, validation, and a machine-readable frontend contract without maintaining a second API schema. |
 | Persistence | PostgreSQL 18, SQLAlchemy, Alembic | Relational foreign keys protect provenance links; numeric columns support exact stored money; migrations make schema changes reviewable. |
 | Money | `NUMERIC(18,2)` in PostgreSQL; decimal strings on JSON boundaries; Python `Decimal` in calculations | Prevents binary float drift. Inputs with more than two fractional digits are row errors, never rounded. |
@@ -19,7 +19,7 @@ V1 is a local, single-tenant, synthetic-data analyst tool built as one modular m
 | External APIs | None | No AA, bureau, bank, identity, or model provider is needed to parse supplied synthetic CSV files. |
 | LLM/ML | None in v1 | Phase 1 is deterministic. Later inference must remain isolated and may fall back to unknown/review-needed. |
 | Background jobs | None in v1 | Imports are bounded and processed synchronously. A queue would add operational failure modes without a demonstrated workload need. |
-| Hosting | Local Docker Compose for development: API and PostgreSQL bound to local interfaces. No public or hosted deployment in v1. | Makes the runtime reproducible while enforcing the synthetic-only boundary. |
+| Hosting | Local Docker Compose for development: API bound to loopback; PostgreSQL may be the local container or the already-linked Neon development database. **Dev/test exception (approved 2026-12-30):** Neon is for synthetic-data-only development/testing. Its URL is supplied from ignored `.env.local`; only `DATABASE_URL` is passed into the API container. No public API deployment in v1. | Keeps the API local and synthetic-only while enabling PostgreSQL integration testing without local Docker. |
 | File/object storage | None | The app does not retain uploaded file blobs. It stores ordered source cell values needed to explain parsed rows. |
 
 The major runtime versions above are architecture targets, not dependency lock entries. Before implementation, confirm compatible releases and pin exact versions. FastAPI's release notes record Python 3.15 support, and PostgreSQL 18 is currently supported by the PostgreSQL project: [FastAPI release notes](https://fastapi.tiangolo.com/release-notes/), [PostgreSQL versioning policy](https://www.postgresql.org/support/versioning/).
@@ -51,6 +51,7 @@ backend/
     ingestion/           CSV decoding, mapping application, and raw-row capture
     normalization/       Dates, exact amounts, direction, balances, and canonical rows
     validation/          Row checks, duplicate flags, ordering checks, reconciliation
+    interpretation/      Deterministic narration and rail rules with explanations
     metrics/             Deterministic monthly ledger summaries and evidence assembly
     services/            Use-case orchestration and transaction boundaries
     repositories/        SQLAlchemy queries and persistence mapping only
@@ -75,9 +76,10 @@ Directories are introduced only when their phase is implemented. Do not create e
 3. Ingestion checks the mapping and CSV structure. It preserves each header and cell as an ordered list of strings with its physical row number.
 4. Normalization parses date and amount values using explicit mapping rules. Money is `Decimal`; amount scale is exactly two places. Ambiguous dates, amounts, or directions become issues, not guesses.
 5. Validation checks required fields, currency, ordering, duplicate-looking rows, and running balances only when the mapping declares the convention and order needed for that check.
-6. The import service writes the statement, all raw source rows, valid canonical transactions, and all issues in a single database transaction.
-7. Monthly summaries are calculated deterministically from persisted transactions. They link included/excluded transaction IDs and issue IDs and state that Phase 1 does not remove self-transfers.
-8. API responses serialize money as decimal strings and expose the schema/metric versions used.
+6. Deterministic Phase 2 interpretation derives cleaned narration, rail, counterparty clues, candidate category, rule strength, reason, and caveat. It cannot change raw narration, amount, direction, or source identity.
+7. The import service writes the statement, all raw source rows, valid canonical transactions, and all issues in a single database transaction.
+8. Monthly summaries are calculated deterministically from persisted transactions. They link included/excluded transaction IDs and issue IDs and state that Phase 1 does not remove self-transfers.
+9. API responses serialize money as decimal strings and expose the schema/metric versions used.
 
 ### Import persistence policy
 
@@ -133,8 +135,9 @@ Primary key is (`statement_id`, `row_number`). This preserves source column orde
 | `balance` | `NUMERIC(18,2)`, nullable |
 | `currency` | `CHAR(3)`, nullable |
 | `raw_narration` | Text, nullable; exact decoded CSV cell text |
-| `normalized_narration` | Text, nullable until Phase 2 |
-| `payment_rail`, `counterparty`, `category`, `classification_method`, `confidence` | Nullable until later phases; unknown states remain explicit when computed |
+| `normalized_narration` | Text, nullable; raw narration remains authoritative |
+| `payment_rail`, `counterparty`, `category`, `classification_method`, `confidence` | Nullable for legacy rows; Phase 2 stores explicit unknown outcomes when computed |
+| `classification_reason`, `classification_caveat`, `classification_rule_version` | Text, nullable for legacy rows; explain every Phase 2 rule result |
 | `transform_version` | Text, required |
 
 Indexes: (`statement_id`, `transaction_date`, `source_row_number`) for stable browsing and summaries. Source order remains defined by `source_row_number`; metric ordering does not rewrite source order.
@@ -168,19 +171,20 @@ Base path: `/api/v1`. FastAPI-generated OpenAPI is the single source for HTTP sc
 | --- | --- | --- |
 | `POST /statements` | Multipart CSV upload; required `mapping_id` and `mapping_version` | `201` with statement summary for accepted or accepted-with-issues; `413` over configured cap; `415` unsupported media type; `422` file/mapping invalid; `503` database unavailable |
 | `GET /statements/{statement_id}` | Statement status, metadata, and issue counts | `200`; `404` unknown ID |
-| `GET /statements/{statement_id}/transactions` | Paginated transaction list; optional date and direction filters | `200`; `404` unknown statement; `422` invalid filter |
+| `GET /statements/{statement_id}/transactions` | Paginated ledger rows and Phase 2 narration clues/reasons/caveats; optional date and direction filters | `200`; `404` unknown statement; `422` invalid filter |
 | `GET /statements/{statement_id}/issues` | Issues, optionally filtered by severity/code | `200`; `404` unknown statement; `422` invalid filter |
 | `GET /statements/{statement_id}/monthly-summary` | Phase 1 monthly credits, debits, and net cash flow with caveats/evidence | `200`; `404` unknown statement |
+| `GET /statements/{statement_id}/cash-flow-analysis` | Phase 3 recurring-flow estimates, FOIR/surplus, burn, cash ratio, return and review indicators, with evidence and unavailable reasons | `200`; `404` unknown statement |
 
 Pagination uses `limit` (default 100, maximum 500) and `offset` (default 0). Transaction response order is `transaction_date ASC NULLS LAST, source_row_number ASC`; source row order is always available and used for reconciliation. Lists report total count and returned range. Filtering never changes stored source order.
 
-There is no public API, auth endpoint, account endpoint, correction endpoint, or deletion endpoint in v1. The API is local-only and the only supported principal is the local developer. Any move beyond local synthetic use requires replacing that boundary before enabling data access.
+There is no public API, auth endpoint, account endpoint, or deletion endpoint in v1. Phase 4 adds local-only category corrections and append-only audit history as specified in corrections-and-audit.md. The API is local-only and the only supported principal is the local developer. Any move beyond local synthetic use requires replacing that boundary before enabling data access.
 
 ## Deterministic and probabilistic logic
 
 V1 has no probabilistic or LLM behavior. Authentication, CSV parsing, normalization, validation, persistence, balance math, and monthly totals are deterministic application code. No module can call a model provider.
 
-Later narration/categorization rules belong in a dedicated interpretation module and must return a candidate label, rule/model version, evidence IDs, confidence/unknown state, and explanation. If a probabilistic model is ever added, isolate it behind that module; it cannot write to repositories or change transaction amounts/directions. Timeout, unavailable model, or low confidence must yield unknown/review-needed while deterministic ledger outputs remain usable.
+Phase 2 narration/categorization rules live in the dedicated interpretation module and return a candidate label, rule version, transaction/source-row evidence, confidence/unknown state, reason, and caveat. They cannot write to repositories or change transaction amounts/directions. If a probabilistic model is ever considered later, isolate it behind that module; timeout, unavailable model, or low confidence must yield unknown/review-needed while deterministic ledger outputs remain usable.
 
 ## Failure modes and handling
 
@@ -213,7 +217,7 @@ Do not process real customer statements or expose the service beyond local devel
 - Availability, recovery, and operational ownership.
 - Appropriate privacy, security, and lender-policy review.
 
-The identity provider, hosting platform, and production database operations are deliberately not selected in this local-only architecture. They depend on the lender environment and cannot be safely inferred from the scaffold.
+The identity provider, hosting platform, and production database operations are deliberately not selected in this local-only architecture. They depend on the lender environment and cannot be safely inferred from the current Phase 1 implementation.
 
 ## Risks and accepted trade-offs
 
@@ -226,3 +230,27 @@ The identity provider, hosting platform, and production database operations are 
 ## Related documents
 
 See [data model](data-model.md), [CSV input contract](csv-input-contract.md), [validation](validation-and-reconciliation.md), [metrics](metrics-and-evidence.md), and [open decisions](decisions.md).
+
+## Analyst UI implementation
+
+The local React/TypeScript/Vite workspace proxies `/api` to the loopback FastAPI service. It uses generated OpenAPI TypeScript contracts and renders decimal amounts directly. No credentials are exposed to frontend environment variables. Added read-only endpoints `GET /api/v1/statements` (limit 20 default, max 100, offset pagination, newest first) and `GET /api/v1/statements/{id}/source-rows/{row_number}` allow browsing and inspection of invalid source rows. No new service or persistence table is needed.
+
+Python support now includes 3.11 through 3.15 so the verified native runtime is installable on the development machine; the existing container target is retained. Settings can load the ignored root `.env.local` for Neon without shell credential copying.
+
+Phase 3 exposes versioned on-demand cash-flow indicators with Decimal calculations and no new persisted summary table. Phase 4 implements CSV upload, saved-statement browsing, page-local narration search, direction/severity filters, and source/metric evidence inspection. Auditable corrections and production controls remain deferred; browser visual verification remains outstanding.
+
+## Phase 4 local correction implementation
+
+The user requested completion of Phase 4. Added classification_corrections via Alembic 0003_classification_audit to retain the original derived classification snapshot, old/new labels, required reason, fixed local_developer actor and UTC timestamp. Triggers forbid update/delete of history. POST/GET transaction-scoped correction routes use a row lock and expected-category check. Corrections change derived category fields only; raw source and ledger values remain unchanged. This local development principal provides no production authentication or authorization. See corrections-and-audit.md and phase-4-review.md.
+
+Statement-list summaries now use grouped database queries to avoid per-statement network round trips. Playwright is a development-only test dependency using installed Edge; it adds no runtime service or provider.
+
+## Final review fixes and runtime evidence
+
+Final review verified native packaging from declared dependencies and recorded exact Windows/Python 3.11 development versions in backend/requirements.lock. RUN_LOCALLY.md is the canonical setup runbook. Docker packaging now copies its required README; Docker engine/build verification remains unavailable here.
+
+Request size enforcement raises a multipart parsing exception on overflow so no truncated upload can reach ingestion; parser exception cleanup closes spooled files. Import persistence flushes and checks remaining budget before commit. A completed commit is returned as success without another deadline check or database refresh that could incorrectly report a failed import after persistence. Commit latency is subject to PostgreSQL transaction semantics; the local processing guard is not a strict network SLA. Blank physical CSV records are retained and flagged invalid, not silently dropped.
+
+The user-facing UI now includes a high-level About Us route at `/about`. Lightweight browser-history navigation preserves the workspace state without another framework or service. The UI refresh changes presentation and wording only; all financial calculations and candidate evidence remain backend-provided. Synthetic-only and production-gate boundaries remain in force.
+
+The reference-led dashboard adds monthly chart percentage fields to the summary contract. Scaling is calculated in the metrics module with Decimal and returned as strings; the frontend renders these projections and existing financial values without duplicating calculations. No service, runtime dependency, or provider is added.

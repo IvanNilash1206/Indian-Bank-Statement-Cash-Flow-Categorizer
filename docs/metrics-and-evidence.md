@@ -4,7 +4,7 @@
 
 Every result must state its metric/version, status, value and unit (when available), formula, coverage period, usable/excluded row counts, evidence transaction IDs, relevant issue IDs, and caveats. An unsupported result is `unavailable` with a reason, never a fabricated zero. Arithmetic must be deterministic and exact where money is involved. Formulas, category rules, windows, exclusions, and policy thresholds must be versioned.
 
-Thresholds are lender policy settings, not universal credit rules. This document describes proposed measures, not validated underwriting policy.
+Thresholds are lender policy settings, not universal credit rules. These deterministic engineering measures are not validated underwriting policy.
 
 ## Phase 1: ledger summaries
 
@@ -22,18 +22,23 @@ Phase 1 does not infer or exclude internal transfers. Every monthly summary must
 
 A month with no usable rows is unavailable rather than zero. Whether partially usable months remain available with caveats is controlled by a documented quality policy, still TBD.
 
-## Later-phase income and stability
+## Phase 3 recurrence rules and income
 
-- **Recurring earned income:** monthly total of credits classified as likely recurring earned income; exclude likely self-transfers, loan proceeds, and refunds where evidence supports those labels.
-- **Irregular earned income:** show separately from recurring income.
-- **Income by month:** include counts, counterparties/clues, confidence, and supporting rows.
-- **Variability:** choose and disclose a method (such as coefficient of variation) and minimum observation count. Method and minimum are TBD.
+The current deterministic recurrence rule is versioned as part of `cash-flow-indicators-1.1.0`:
 
-Do not count a lone ambiguous credit as recurring earned income. Show uncertainty and evidence.
+- A candidate must have a non-empty counterparty, the same candidate category and direction, and rows in at least **3 consecutive calendar months**.
+- Monthly amounts are summed per counterparty/category. The recurrence is stable when `max(monthly sums) - min(monthly sums) <= max(20% of the median monthly sum, INR 1.00)`.
+- Estimated monthly amount is the exact-decimal average of the observed month sums, rounded half-up to paise.
+- Only `earned_income_candidate` credits can contribute to recurring earned income. Internal transfers, loan proceeds, refunds, unknown categories, and ambiguous credits do not qualify.
+- Non-recurring earned-income candidates are reported separately by month and as an observed-period total.
+
+These thresholds are engineering heuristics for synthetic-data evaluation, not lender policy or calibrated predictions. Evidence transaction IDs, counterparties, rule, quality issues, and caveats accompany each flow. A lone credit cannot qualify as recurring income.
 
 ## Obligations and FOIR
 
-Estimate recurring mandatory outflows such as likely EMIs, rent, and core utilities. Debt obligations and non-debt fixed costs must be separately visible.
+Recurring-income variability uses Decimal population standard deviation divided by mean monthly recurring income, as a percentage. It requires at least three positive observed monthly totals. Short-term loan-app attribution remains unavailable until a validated alias catalogue is configured.
+
+Estimate recurring mandatory outflows such as likely EMIs, rent, and core utilities using the same recurrence rule. Debt obligations and non-debt fixed costs remain separately visible by category.
 
 Proposed measure:
 
@@ -41,17 +46,17 @@ Proposed measure:
 FOIR (%) = estimated monthly fixed debt obligations / estimated monthly income * 100
 ```
 
-Each result must state the exact income denominator, included debt categories, observation window, and excluded costs. If income is zero, missing, or inadequate, return unavailable with a reason. Thresholds are lender-configurable and not defined here.
+The current denominator is estimated recurring earned income per month. The numerator is estimated recurring `existing_debt_repayment_candidate` only; rent and utilities do not enter FOIR. If recurring income is missing or zero, return unavailable with a reason. This definition is explicit for v1 and is not a universal lender policy.
 
 ## Surplus and liquidity
 
 - **Net monthly cash flow:** credits minus debits, with transfer treatment stated.
-- **Estimated monthly surplus:** eligible income minus recurring obligations and selected essential outflows; expose every component and category inclusion.
-- **End-of-day balance buffer:** distribution and low/near-zero balance days only when balances and ordering allow reliable reconstruction.
-- **Burn rate:** define as daily or monthly outflows; disclose method, period, and transfer treatment.
-- **Liquidity pressure:** frequency/duration below configured thresholds, with dates, evidence, and threshold version.
+- **Estimated monthly surplus:** recurring earned-income estimate minus recurring debt, rent, and utility candidate estimates. Irregular income and unclassified/one-off costs are excluded and disclosed.
+- **End-of-day balance buffer:** min, mean, and max of the last source-order balance per calendar date, carried forward through dates without transactions within the observed period. Requires complete balances, successful reconciliation, no excluded currency rows, and no source ordering issues.
+- **Burn rate:** usable INR debit sum divided by inclusive calendar days between first and last usable debit. Transfers remain included.
+- **Liquidity pressure:** low-balance days are unavailable until a policy threshold is configured; the API does not invent a universal threshold.
 
-Matched transfers between linked borrower accounts should not be counted as new income or consumption where evidence supports the match. Without account linkage, disclose possible double counting. Definitions and thresholds remain TBD.
+Phase 3 excludes rows labeled as transfers from earned-income recurrence; the current single-statement API does not match transfers across accounts and does not remove them from ledger cash totals.
 
 ## Behavioral indicators
 
@@ -74,3 +79,12 @@ The first MVP should emphasize a transparent profile and flags. Any later score 
 ## Related documents
 
 See [data model](data-model.md), [validation](validation-and-reconciliation.md), [categorization](narration-and-categorization.md), and [evaluation](evaluation.md).
+
+## Phase 3 completion and limits
+
+`LOW_BALANCE_THRESHOLD` is an optional nonnegative Decimal setting. Low-balance days use a strict less-than comparison and longest runs count consecutive reconstructed calendar dates. Complete, ordered, reconciled balances are required; reconstruction is bounded to 3,660 days. No threshold yields unavailable.
+
+The API exposes cash numerator and debit denominator amounts, recurring debt component amounts, monthly betting/gambling candidate totals, and population income variability. Source rows excluded from each metric and relevant issues accompany its evidence. Candidate coverage is incomplete: zero detected matches is not evidence of absence. Loan-app subtype attribution remains unavailable until a validated catalogue exists. Monthly candidate totals support analyst comparison; automated spike thresholds are not assumed. Cross-account transfer matching is unavailable.
+
+## UI chart projection
+Monthly credit/debit bars share the largest available monthly total as scale maximum. The metrics module calculates Decimal percentages and serializes them as strings; zero/empty totals yield zero heights. These are presentation coordinates, not additional money totals. Exact amounts remain available in the ledger and chart labels.

@@ -4,7 +4,7 @@ This directory turns the product intent in [`../README.md`](../README.md), canon
 
 ## Status
 
-The repository is still a scaffold. The documents describe intended behavior and contracts; they do not claim that pipeline, UI, or security controls are already implemented.
+The repository implements and verifies Phases 1–4 for local synthetic evaluation. Analyst UI and append-only category correction history are tested; production controls remain gated. See the Phase 4 review and correction/audit contract.
 
 ## Start here
 
@@ -21,3 +21,8 @@ The repository is still a scaffold. The documents describe intended behavior and
 - [Evaluation plan](evaluation.md)
 - [Privacy and security](privacy-and-security.md)
 - [Open decisions](decisions.md)
+
+
+## Local setup and verified scope
+
+See [Run locally with Neon](../RUN_LOCALLY.md) for install, migrations, API/UI startup, readiness checks and troubleshooting. Phases 1–4 are verified for local synthetic evaluation, including append-only candidate-category corrections. Final review passed 36 backend tests, 4 Edge end-to-end tests and the frontend build. Production gate remains closed.
