@@ -1,0 +1,38 @@
+{
+  "synthetic_only": true,
+  "period_start": "2026-01-01",
+  "period_end": "2026-06-30",
+  "rows": 48,
+  "issues": 0,
+  "reconciliation": "reconciled",
+  "opening_balance_assumed": "10000.00",
+  "closing_balance": "142000.00",
+  "monthly_credits": "60000.00",
+  "monthly_debits": "38000.00",
+  "monthly_net": "22000.00",
+  "recurring_flows": 6,
+  "expected_metrics": {
+    "recurring_monthly_income": "60000.00",
+    "recurring_mandatory_obligations": "33000.00",
+    "recurring_debt_monthly": "15000.00",
+    "foir_percent": "25.00",
+    "estimated_monthly_surplus": "27000.00",
+    "cash_withdrawals_total": "30000.00",
+    "usable_debits_total": "228000.00",
+    "cash_withdrawal_ratio_percent": "13.16",
+    "average_daily_debit_burn": "1288.14",
+    "recurring_income_variability_percent": "0.00",
+    "return_count_last_90_days": "0",
+    "return_count_full_observed_period": "0",
+    "betting_gambling_candidate_debits": "0.00",
+    "end_of_day_balance_min": "32000.00",
+    "end_of_day_balance_max": "180000.00",
+    "end_of_day_balance_average": "96607.73"
+  },
+  "unavailable": [
+    "irregular_earned_income_total (no irregular candidates)",
+    "low_balance_days (unless threshold configured)",
+    "longest_low_balance_run (unless threshold configured)",
+    "short_term_loan_app_outflows (no validated catalogue)"
+  ]
+}
