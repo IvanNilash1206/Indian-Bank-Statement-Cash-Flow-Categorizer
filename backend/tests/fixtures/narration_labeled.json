@@ -1,0 +1,90 @@
+[
+  {
+    "id": "synthetic_upi_food_001",
+    "raw_narration": "UPI/DR/412398712345/SWIGGY-BLR/YESB/swiggy@ybl/Food",
+    "direction": "debit",
+    "expected_rail": "upi",
+    "expected_counterparty": "Swiggy",
+    "expected_category": "everyday_spending_candidate"
+  },
+  {
+    "id": "synthetic_neft_payroll_002",
+    "raw_narration": "NEFT CR-SBIN0001234-ACME TECH PVT LTD-SAL OCT 26",
+    "direction": "credit",
+    "expected_rail": "neft",
+    "expected_counterparty": "Acme Tech Pvt Ltd",
+    "expected_category": "earned_income_candidate"
+  },
+  {
+    "id": "synthetic_ach_lender_003",
+    "raw_narration": "ACH D-BAJAJ FINSERV-883719283",
+    "direction": "debit",
+    "expected_rail": "ach_nach",
+    "expected_counterparty": "Bajaj Finserv",
+    "expected_category": "existing_debt_repayment_candidate"
+  },
+  {
+    "id": "synthetic_imps_person_004",
+    "raw_narration": "IMPS/P2A/40991234/RAMESH K/XX8821",
+    "direction": "credit",
+    "expected_rail": "imps",
+    "expected_counterparty": "Ramesh K",
+    "expected_category": "unknown_review_needed"
+  },
+  {
+    "id": "synthetic_nach_return_005",
+    "raw_narration": "NACH RETURN-INSUFFICIENT FUNDS",
+    "direction": "debit",
+    "expected_rail": "ach_nach",
+    "expected_counterparty": null,
+    "expected_category": "cheque_nach_return"
+  },
+  {
+    "id": "synthetic_atm_withdrawal_006",
+    "raw_narration": "ATM CASH WDL/390012341234",
+    "direction": "debit",
+    "expected_rail": "atm",
+    "expected_counterparty": null,
+    "expected_category": "atm_cash_withdrawal"
+  },
+  {
+    "id": "synthetic_refund_007",
+    "raw_narration": "UPI/CR/987654321012/ONLINE REFUND/YESB",
+    "direction": "credit",
+    "expected_rail": "upi",
+    "expected_counterparty": null,
+    "expected_category": "refund_reversal_candidate"
+  },
+  {
+    "id": "synthetic_ambiguous_imps_008",
+    "raw_narration": "IMPS/P2A/76483920/FRIEND PAYMENT",
+    "direction": "credit",
+    "expected_rail": "imps",
+    "expected_counterparty": null,
+    "expected_category": "unknown_review_needed"
+  },
+  {
+    "id": "synthetic_self_transfer_009",
+    "raw_narration": "UPI/DR/102938475610/SELF TRANSFER",
+    "direction": "debit",
+    "expected_rail": "upi",
+    "expected_counterparty": null,
+    "expected_category": "internal_self_transfer_candidate"
+  },
+  {
+    "id": "synthetic_neft_reference_cleanup_010",
+    "raw_narration": "NEFT CR-UTR: ABC123456789-ACME TECH PVT LTD-SAL OCT 26",
+    "direction": "credit",
+    "expected_rail": "neft",
+    "expected_counterparty": "Acme Tech Pvt Ltd",
+    "expected_category": "earned_income_candidate"
+  },
+  {
+    "id": "synthetic_betting_review_011",
+    "raw_narration": "UPI/DR/666677778888/DREAM11/YESB",
+    "direction": "debit",
+    "expected_rail": "upi",
+    "expected_counterparty": "Dream11",
+    "expected_category": "betting_gambling_candidate"
+  }
+]
