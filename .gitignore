@@ -1,0 +1,19 @@
+# Secrets and local environment files (never commit)
+.env
+.env.*
+!.env.example
+.neon
+
+# Python caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+node_modules/
+
+# Frontend build output
+frontend/dist/
+
+frontend/test-results/
+frontend/playwright-report/
